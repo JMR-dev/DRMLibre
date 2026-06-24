@@ -1,0 +1,19 @@
+[package]
+name = "drmlibre-cli"
+description = "Standalone CLI for removing DRM from Kindle and Adobe Digital Editions ebooks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "drmlibre"
+path = "src/main.rs"
+
+[dependencies]
+drmlibre-core.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

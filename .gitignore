@@ -1,0 +1,12 @@
+/target
+**/*.rs.bk
+*.pdb
+
+# Local config / test artifacts
+/drmlibre.toml
+/*.epub
+/*.azw
+/*.azw3
+/*.mobi
+/*.kfx-zip
+*_nodrm.*
