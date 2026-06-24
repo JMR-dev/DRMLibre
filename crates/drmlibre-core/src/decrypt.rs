@@ -98,7 +98,12 @@ fn decrypt_adept_epub(
     if let Some(outcome) = try_adept_keys(&keys.bundle, input, output, opts)? {
         return Ok(outcome);
     }
-    // Phase 3 will retry here after auto-extracting Adobe keys.
+    // None of the supplied keys fit; try auto-extracting from a local install.
+    if keys.ensure_adobe_extracted() {
+        if let Some(outcome) = try_adept_keys(&keys.bundle, input, output, opts)? {
+            return Ok(outcome);
+        }
+    }
     Err(Error::NoValidKey("Adobe", input.display().to_string()))
 }
 
@@ -108,10 +113,12 @@ fn decrypt_passhash_epub(
     keys: &mut KeyStore,
     opts: &Options,
 ) -> Result<Outcome> {
-    for pw in &keys.bundle.bandn_userkeys {
-        match adept::decrypt_epub(input, output, UserKey::PassHash(pw), opts) {
-            Ok(outcome) => return Ok(outcome),
-            Err(e) => tracing::debug!("PassHash key did not fit: {e}"),
+    if let Some(outcome) = try_passhash_keys(&keys.bundle, input, output, opts)? {
+        return Ok(outcome);
+    }
+    if keys.ensure_adobe_extracted() {
+        if let Some(outcome) = try_passhash_keys(&keys.bundle, input, output, opts)? {
+            return Ok(outcome);
         }
     }
     Err(Error::NoValidKey("PassHash", input.display().to_string()))
@@ -129,6 +136,21 @@ fn try_adept_keys(
         match adept::decrypt_epub(input, output, UserKey::Rsa(der), opts) {
             Ok(outcome) => return Ok(Some(outcome)),
             Err(e) => tracing::debug!("Adobe key did not fit: {e}"),
+        }
+    }
+    Ok(None)
+}
+
+fn try_passhash_keys(
+    bundle: &KeyBundle,
+    input: &Path,
+    output: &Path,
+    opts: &Options,
+) -> Result<Option<Outcome>> {
+    for pw in &bundle.bandn_userkeys {
+        match adept::decrypt_epub(input, output, UserKey::PassHash(pw), opts) {
+            Ok(outcome) => return Ok(Some(outcome)),
+            Err(e) => tracing::debug!("PassHash key did not fit: {e}"),
         }
     }
     Ok(None)

@@ -13,13 +13,18 @@ licensed **GPL-3.0-or-later**. See [CREDITS.md](CREDITS.md).
 
 Under active development. Supported / planned formats:
 
-| Format | Status |
+| Capability | Status |
 |---|---|
-| Adobe ADEPT EPUB (+ B&N PassHash) | in progress (phase 1) |
-| Kindle MOBI / AZW / AZW3 | planned (phase 2) |
-| Local key auto-extraction (Windows/macOS) | planned (phase 3) |
-| Kindle KFX-ZIP | planned (phase 4) |
+| Adobe ADEPT EPUB (+ hardening, B&N PassHash, font de-obfuscation) | ✅ done |
+| Kindle MOBI / AZW / AZW3 | ✅ done |
+| Adobe key auto-extraction from installed ADE (Windows, DPAPI) | ✅ done |
+| Kindle-for-PC key (`.kinf`) / Android / macOS auto-extraction | planned |
+| Kindle KFX-ZIP | planned |
 | Adobe PDF, Kindle Topaz, eReader, Kobo, LCP | out of scope |
+
+On Windows with Adobe Digital Editions activated, ADEPT EPUBs decrypt with no
+extra arguments — the key is extracted from the local install and cached in the
+config for later offline use.
 
 ## Usage
 

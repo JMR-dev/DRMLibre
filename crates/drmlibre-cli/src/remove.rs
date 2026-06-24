@@ -30,7 +30,7 @@ pub fn run(args: &RemoveArgs) -> i32 {
         return 1;
     }
 
-    let config = match Config::load(&args.common.config) {
+    let mut config = match Config::load(&args.common.config) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("Warning: could not read config ({e}); continuing without it.");
@@ -94,6 +94,18 @@ pub fn run(args: &RemoveArgs) -> i32 {
                 eprintln!("{e}");
                 had_error = true;
             }
+        }
+    }
+
+    // Persist any keys that were auto-extracted from a local install, so future
+    // runs are fast and work offline.
+    if keys.has_new_keys() && keys.merge_into_config(&mut config) {
+        match config.save(&args.common.config) {
+            Ok(()) => println!(
+                "Saved newly found key(s) to {}",
+                args.common.config.display()
+            ),
+            Err(e) => eprintln!("Warning: could not save keys to config: {e}"),
         }
     }
 

@@ -30,6 +30,7 @@ pub mod config;
 mod crypto;
 mod decrypt;
 mod error;
+mod extract;
 pub mod format;
 mod keys;
 mod kindle;

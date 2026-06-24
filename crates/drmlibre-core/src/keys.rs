@@ -40,11 +40,70 @@ pub struct KeyInputs {
 #[derive(Debug, Default)]
 pub struct KeyStore {
     pub bundle: KeyBundle,
-    // Used by Phase 3 lazy auto-extraction to avoid extracting twice per run.
-    #[allow(dead_code)]
-    pub(crate) adobe_extracted: bool,
-    #[allow(dead_code)]
-    pub(crate) kindle_extracted: bool,
+    // Guards so we only attempt each local extraction once per run.
+    adobe_extracted: bool,
+    #[allow(dead_code)] // wired with Kindle-for-PC extraction (later Phase 3 work)
+    kindle_extracted: bool,
+    /// Adobe keys discovered by auto-extraction, to persist: `(name, DER)`.
+    pub new_adept_keys: Vec<(String, Vec<u8>)>,
+    /// PassHash keys discovered by auto-extraction, to persist: `(name, base64)`.
+    pub new_passhash_keys: Vec<(String, String)>,
+}
+
+impl KeyStore {
+    /// Auto-extract Adobe keys from a local install (once). Returns whether any
+    /// new keys were added to the bundle. Mirrors `_extract_adobe_keys`.
+    pub fn ensure_adobe_extracted(&mut self) -> bool {
+        if self.adobe_extracted {
+            return false;
+        }
+        self.adobe_extracted = true;
+        match crate::extract::adobe_keys() {
+            Ok(found) => {
+                let mut added = false;
+                for (name, der) in found.adept {
+                    self.bundle.adept_userkeys.push(der.clone());
+                    self.new_adept_keys.push((name, der));
+                    added = true;
+                }
+                for (name, b64) in found.passhash {
+                    self.bundle.bandn_userkeys.push(b64.clone());
+                    self.new_passhash_keys.push((name, b64));
+                    added = true;
+                }
+                added
+            }
+            Err(e) => {
+                tracing::debug!("Adobe key auto-extraction unavailable: {e}");
+                false
+            }
+        }
+    }
+
+    /// Whether auto-extraction found keys that should be written back to config.
+    pub fn has_new_keys(&self) -> bool {
+        !self.new_adept_keys.is_empty() || !self.new_passhash_keys.is_empty()
+    }
+
+    /// Merge any auto-extracted keys into `config` (de-duplicated). Returns true
+    /// if the config changed and should be saved.
+    pub fn merge_into_config(&self, config: &mut Config) -> bool {
+        let mut changed = false;
+        for (_name, der) in &self.new_adept_keys {
+            let hexkey = hex::encode(der);
+            if !config.adept.keys.contains(&hexkey) {
+                config.adept.keys.push(hexkey);
+                changed = true;
+            }
+        }
+        for (_name, b64) in &self.new_passhash_keys {
+            if !config.passhash.keys.contains(b64) {
+                config.passhash.keys.push(b64.clone());
+                changed = true;
+            }
+        }
+        changed
+    }
 }
 
 impl KeyStore {
