@@ -11,7 +11,7 @@ Microsoft Store.
 
 ## TL;DR
 
-- The target book (*The Chronicles of Narnia*, ASIN `B008LUYSAE`) is in **KFX**
+- The target book (a KFX title from a local Kindle library) is in **KFX**
   form: a DRMION-wrapped `.azw` plus a separate `.voucher` and `.res` resources.
 - Decrypting KFX requires a per-book content key that is itself encrypted in a
   **voucher**, unlockable only with the Kindle account's **DSN + account secret**.
@@ -39,17 +39,17 @@ problem). (A) is useless on Store-Kindle books without (B).
 - Key store:
   `…\LocalState\Classic\Data\storage\.kinf2024`
 
-### The book folder (`…\Content\B008LUYSAE_EBOK\`)
+### The book folder (`…\Content\<ASIN>_EBOK\`)
 
 | File | Size | Notes |
 |---|---|---|
-| `B008LUYSAE_EBOK.azw` | 1,166,844 | **DRMION container** (see magic below) |
-| `amzn1.drm-voucher.v1.77b9b3e1-…-db5a276a8d6c.voucher` | 1,199 | Encrypted DRM voucher (holds the content key) |
+| `<ASIN>_EBOK.azw` | 1,166,844 | **DRMION container** (see magic below) |
+| `amzn1.drm-voucher.v1.<uuid>.voucher` | 1,199 | Encrypted DRM voucher (holds the content key) |
 | `CR!….azw.res` (many) | 1–6 MB each | KFX resource containers (images/fonts/text) |
-| `B008LUYSAE_EBOK.mbpV2` | 554 | annotations/sidecar |
-| `B008LUYSAE_EBOK.phl` | 1,129 | popular-highlights sidecar |
+| `<ASIN>_EBOK.mbpV2` | 554 | annotations/sidecar |
+| `<ASIN>_EBOK.phl` | 1,129 | popular-highlights sidecar |
 
-First 16 bytes of `B008LUYSAE_EBOK.azw`:
+First 16 bytes of `<ASIN>_EBOK.azw`:
 
 ```
 ea 44 52 4d 49 4f 4e ee  e0 01 00 ea ee 9e 81 83   .DRMION.........
@@ -196,8 +196,8 @@ Census of `~\My Drive\Documents\My Kindle Content\*_EBOK\*.azw` (16 books):
 | Format | Count | Notes |
 |---|---|---|
 | KFX (DRMION) | 14 | needs voucher key (account DSN/secret) |
-| Topaz (`TPZ0`) | 1 | `B000WDSEMG`; different cipher, out of v0.1 scope |
-| MOBI | 1 | `B076DKH9BC` — **crypto_type 2** (HUFF/CDIC), needs a PID |
+| Topaz (`TPZ0`) | 1 | different cipher, out of v0.1 scope |
+| MOBI | 1 | **crypto_type 2** (HUFF/CDIC), needs a PID |
 
 So **none** are decryptable without the Kindle account key — even the single
 MOBI is PID-locked (not the fixed-key type-1 we hoped for).
