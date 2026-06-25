@@ -113,7 +113,10 @@ fn handle_open(
 fn attr_value(e: &quick_xml::events::BytesStart, local: &str) -> Option<String> {
     for attr in e.attributes().flatten() {
         if local_eq(local_name(attr.key.as_ref()), local) {
-            return attr.unescape_value().ok().map(|v| v.into_owned());
+            return attr
+                .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                .ok()
+                .map(|v| v.into_owned());
         }
     }
     None

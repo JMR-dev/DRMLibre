@@ -29,14 +29,19 @@ md-5.workspace = true
 
 # Local key extraction from installed Adobe Digital Editions / Kindle (Windows).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_System_Memory",
 ] }
-winreg = "0.52"
+winreg = "0.56"
 
 [dev-dependencies]
 tempfile = "3"
-rand = "0.8"
+rand = "0.10"
+# Escape hatch: the latest `rsa` (0.9) still requires an `rand_core` 0.6 RNG for
+# key generation, while `rand` 0.10 provides `rand_core` 0.10. We depend on
+# `rand_core` 0.6 directly (package-renamed to avoid the name clash) so the
+# test-only `RandCompat` shim can re-implement its traits over a modern RNG.
+rand_core_06 = { package = "rand_core", version = "0.6" }

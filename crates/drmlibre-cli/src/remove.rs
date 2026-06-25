@@ -124,7 +124,18 @@ fn process_one(
     let tmp = temp_sibling(output);
     let _ = std::fs::remove_file(&tmp);
 
-    match decrypt(input, &tmp, keys, opts) {
+    // Contain any panic in the engine so one malformed file can't abort a whole
+    // multi-file run; turn it into a per-file error instead.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        decrypt(input, &tmp, keys, opts)
+    }))
+    .unwrap_or_else(|_| {
+        Err(Error::Decrypt(
+            "internal error while processing this file (skipped)".into(),
+        ))
+    });
+
+    match result {
         Ok(Outcome::Decrypted) => {
             std::fs::rename(&tmp, output)?;
             Ok(())
