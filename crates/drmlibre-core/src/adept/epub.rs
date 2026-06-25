@@ -269,9 +269,43 @@ mod tests {
         Some(buf)
     }
 
+    /// Test-only escape hatch for the `rand_core` version skew: `rsa` 0.9 still
+    /// requires an `rand_core` 0.6 RNG for key generation, while `rand` 0.10
+    /// exposes `rand_core` 0.10. `RandCompat` wraps a modern RNG and
+    /// re-implements `rand_core` 0.6's `RngCore`/`CryptoRng` over it, delegating
+    /// to the new (infallible) methods. Implementing both satisfies `rand_core`
+    /// 0.6's blanket `CryptoRngCore` impl — exactly what `rsa` keygen wants.
+    ///
+    /// The `CryptoRng` bound is preserved (we only wrap RNGs the new crate still
+    /// marks cryptographically secure), so this is a pure trait-version shim that
+    /// does not weaken the randomness.
+    struct RandCompat<R>(R);
+
+    impl<R: rand::Rng> rand_core_06::RngCore for RandCompat<R> {
+        fn next_u32(&mut self) -> u32 {
+            rand::Rng::next_u32(&mut self.0)
+        }
+        fn next_u64(&mut self) -> u64 {
+            rand::Rng::next_u64(&mut self.0)
+        }
+        fn fill_bytes(&mut self, dest: &mut [u8]) {
+            rand::Rng::fill_bytes(&mut self.0, dest)
+        }
+        fn try_fill_bytes(
+            &mut self,
+            dest: &mut [u8],
+        ) -> std::result::Result<(), rand_core_06::Error> {
+            // `fill_bytes` is infallible in rand_core 0.10.
+            rand::Rng::fill_bytes(&mut self.0, dest);
+            Ok(())
+        }
+    }
+
+    impl<R: rand::CryptoRng> rand_core_06::CryptoRng for RandCompat<R> {}
+
     fn make_rsa() -> (Vec<u8>, rsa::RsaPublicKey) {
         use rsa::pkcs8::EncodePrivateKey;
-        let mut rng = rand::thread_rng();
+        let mut rng = RandCompat(rand::rng());
         let priv_key = rsa::RsaPrivateKey::new(&mut rng, 1024).unwrap();
         let der = priv_key.to_pkcs8_der().unwrap().as_bytes().to_vec();
         let pub_key = rsa::RsaPublicKey::from(&priv_key);
@@ -286,7 +320,7 @@ mod tests {
 
         let (der, pub_key) = make_rsa();
         let bookkey = [0x5Au8; 16];
-        let mut rng = rand::thread_rng();
+        let mut rng = RandCompat(rand::rng());
         let enc_key = pub_key
             .encrypt(&mut rng, rsa::Pkcs1v15Encrypt, &bookkey)
             .unwrap();
@@ -323,7 +357,7 @@ mod tests {
         let (_der, pub_key) = make_rsa();
         let (other_der, _other_pub) = make_rsa();
         let bookkey = [0x5Au8; 16];
-        let mut rng = rand::thread_rng();
+        let mut rng = RandCompat(rand::rng());
         let enc_key = pub_key
             .encrypt(&mut rng, rsa::Pkcs1v15Encrypt, &bookkey)
             .unwrap();
