@@ -146,7 +146,9 @@ pub fn decrypt_epub(input: &Path, output: &Path, key: UserKey, opts: &Options) -
 /// raw-inflate. Mirrors `ineptepub.py::Decryptor.decrypt`.
 fn decrypt_content(bookkey: &[u8], data: &[u8], decompress: bool) -> Result<Vec<u8>> {
     let pt = crypto::aes128_cbc_decrypt_nopad(bookkey, &[0u8; 16], data)?;
-    if pt.len() < 16 {
+    // The first 16 bytes are a throwaway pad block, so there must be at least
+    // one more block after them before we can read the trailing pad length.
+    if pt.len() <= 16 {
         return Err(Error::Decrypt("ciphertext too short".into()));
     }
     let pt = &pt[16..];
@@ -331,6 +333,15 @@ mod tests {
         let opts = Options::default();
         // A different key must not silently "succeed".
         assert!(decrypt_epub(&input, &output, UserKey::Rsa(&other_der), &opts).is_err());
+    }
+
+    #[test]
+    fn decrypt_content_rejects_single_block_without_panic() {
+        // A one-block ciphertext decrypts to 16 bytes; after dropping the 16-byte
+        // pad block nothing is left, so this must error rather than panic.
+        let bookkey = [0u8; 16];
+        let ct = [0xABu8; 16];
+        assert!(decrypt_content(&bookkey, &ct, false).is_err());
     }
 
     #[test]
