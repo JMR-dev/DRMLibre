@@ -6,7 +6,7 @@
 
 use aes::Aes128;
 use cbc::cipher::block_padding::NoPadding;
-use cbc::cipher::{BlockDecryptMut, BlockEncryptMut, KeyIvInit};
+use cbc::cipher::{BlockModeDecrypt, BlockModeEncrypt, KeyIvInit};
 use sha2::Digest;
 
 use crate::error::{Error, Result};
@@ -42,7 +42,7 @@ pub fn aes128_cbc_decrypt_nopad(key: &[u8], iv: &[u8], data: &[u8]) -> Result<Ve
     let dec = cbc::Decryptor::<Aes128>::new_from_slices(key, iv)
         .map_err(|_| Error::Decrypt("bad AES key/iv length".into()))?;
     let pt = dec
-        .decrypt_padded_mut::<NoPadding>(&mut buf)
+        .decrypt_padded::<NoPadding>(&mut buf)
         .map_err(|e| Error::Decrypt(format!("AES-CBC decrypt failed: {e}")))?;
     let len = pt.len();
     buf.truncate(len);
@@ -62,7 +62,7 @@ pub fn aes128_cbc_encrypt_nopad(key: &[u8], iv: &[u8], data: &[u8]) -> Result<Ve
     let enc = cbc::Encryptor::<Aes128>::new_from_slices(key, iv)
         .map_err(|_| Error::Decrypt("bad AES key/iv length".into()))?;
     let ct = enc
-        .encrypt_padded_mut::<NoPadding>(&mut buf, len)
+        .encrypt_padded::<NoPadding>(&mut buf, len)
         .map_err(|e| Error::Decrypt(format!("AES-CBC encrypt failed: {e}")))?;
     Ok(ct.to_vec())
 }
@@ -147,7 +147,7 @@ mod tests {
     fn aes_cbc_roundtrip_nopad() {
         use aes::Aes128;
         use cbc::cipher::block_padding::NoPadding;
-        use cbc::cipher::{BlockEncryptMut, KeyIvInit};
+        use cbc::cipher::{BlockModeEncrypt, KeyIvInit};
 
         let key = [0x11u8; 16];
         let iv = [0x22u8; 16];
@@ -155,7 +155,7 @@ mod tests {
         let mut buf = pt.to_vec();
         let ct = cbc::Encryptor::<Aes128>::new_from_slices(&key, &iv)
             .unwrap()
-            .encrypt_padded_mut::<NoPadding>(&mut buf, 32)
+            .encrypt_padded::<NoPadding>(&mut buf, 32)
             .unwrap()
             .to_vec();
         let back = aes128_cbc_decrypt_nopad(&key, &iv, &ct).unwrap();

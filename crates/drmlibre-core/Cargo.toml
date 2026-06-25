@@ -29,14 +29,16 @@ md-5.workspace = true
 
 # Local key extraction from installed Adobe Digital Editions / Kindle (Windows).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_System_Memory",
 ] }
-winreg = "0.52"
+winreg = "0.56"
 
 [dev-dependencies]
 tempfile = "3"
+# Held at 0.8: the latest `rsa` (0.9) requires an `rand_core` 0.6 RNG for keygen,
+# which rand 0.9+ no longer provides; bumping breaks the RSA-based EPUB tests.
 rand = "0.8"

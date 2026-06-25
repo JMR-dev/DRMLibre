@@ -25,7 +25,7 @@ pub fn first_element_text(xml: &[u8], local_name: &str) -> Option<String> {
                 }
             }
             Ok(Event::Text(e)) if inside => {
-                if let Ok(t) = e.unescape() {
+                if let Ok(t) = e.xml10_content() {
                     text.push_str(&t);
                 }
             }
@@ -54,7 +54,10 @@ pub fn first_element_attr(xml: &[u8], local_name_wanted: &str, attr: &str) -> Op
             {
                 for a in e.attributes().flatten() {
                     if local_eq(local_name(a.key.as_ref()), attr) {
-                        return a.unescape_value().ok().map(|v| v.into_owned());
+                        return a
+                            .normalized_value(quick_xml::XmlVersion::Implicit1_0)
+                            .ok()
+                            .map(|v| v.into_owned());
                     }
                 }
                 return None;
