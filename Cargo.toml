@@ -38,7 +38,7 @@ serde = { version = "1", features = ["derive"] }
 toml = "1"
 
 # Containers / encoding
-zip = { version = "8", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 flate2 = "1"
 quick-xml = "0.40"
 base64 = "0.22"
